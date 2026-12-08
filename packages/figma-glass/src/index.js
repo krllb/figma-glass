@@ -291,6 +291,9 @@ function backdropColor(el) {
   return '#fff';
 }
 
+// Ids are global to the document: a second copy of the module on the page (two bundles, two versions)
+// counts from zero too and would reuse the first copy's filter ids.
+const scope = 'figma-glass-' + Math.random().toString(36).slice(2, 8) + '-';
 let uid = 0;
 let defs = null;
 function svgDefs() {
@@ -584,7 +587,7 @@ function createMirror(source, node, layer, box) {
 
 function attach(node, options) {
   const o = Object.assign({ source: document.body }, DEFAULTS, options);
-  const id = 'figma-glass-' + (++uid);
+  const id = scope + (++uid);
   // Painted under the node's own content: the lens (filtered backdrop), fallback light, layer fill.
   // Figma paints the fill over the glass, light included.
   const layer = layerDiv('overflow:hidden;background-repeat:no-repeat');
