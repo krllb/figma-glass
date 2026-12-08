@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- Two copies of the package on one page (two bundles, two versions) no longer reuse each other's filter
+  ids: every copy prefixes its ids with its own random part.
+- README: one prop per line in the examples, and what `attach` does to the element: selectors that count
+  children see the glass's layers, and an element without children (`img`, `input`) needs a wrapper.
+
 ## 0.2.1
 
 - Docs: the examples set `source` and `mode: { webkit: 'mirror', gecko: 'mirror' }`, so they refract in
