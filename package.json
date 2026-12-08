@@ -5,6 +5,10 @@
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "site": "python3 -m http.server 8080",
-    "check": "pnpm --filter figma-glass check"
+    "check": "pnpm --filter figma-glass check",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

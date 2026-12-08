@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- One cell of Figma's calibration board: the backdrop is cut from Figma's own export, so the only
+     difference left against Figma's cell is the glass. Driven by test/run.mjs. -->
+<style>
+  html, body { margin: 0; background: #1a1a1a; }
+  #cell { position: absolute; left: 0; top: 0; width: 240px; height: 240px; background-repeat: no-repeat; }
+  #glass { position: absolute; left: 40px; top: 60px; width: 160px; height: 120px; }
+</style>
+</head>
+<body>
+<div id="cell"><div id="glass"></div></div>
+<script type="importmap">{ "imports": { "figma-glass": "../packages/figma-glass/src/index.js" } }</script>
+<script type="module">
+  import { attach } from 'figma-glass';
+
+  const boards = { uv: '../research/calib/figma-board-uv.png', checker: '../research/calib/figma-board-checker.png' };
+  const at = i => [(i % 5) * 280, Math.floor(i / 5) * 280];
+  const load = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+  const pixels = (img, x, y) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 240;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, -x, -y);
+    return ctx.getImageData(0, 0, 240, 240).data;
+  };
+
+  // Sets up a cell: the board's backdrop cell under a 160×120 glass at (40, 60), as on Figma's board.
+  // Resolves once the filter with its loaded maps is on the lens.
+  // backdrop: a cell of the board without glass, or a colour (the grey cells).
+  window.setup = async ({ board, backdrop, options }) => {
+    const cell = document.getElementById('cell'), node = document.getElementById('glass');
+    if (typeof backdrop === 'string') cell.style.background = backdrop;
+    else {
+      const [x, y] = at(backdrop);
+      cell.style.backgroundImage = `url(${boards[board]})`;
+      cell.style.backgroundPosition = `${-x}px ${-y}px`;
+      await load(boards[board]);
+    }
+    const glass = attach(node, Object.assign({ source: cell }, options));
+    const lens = node.firstElementChild;
+    for (let i = 0; i < 300; i++) {
+      await new Promise(r => requestAnimationFrame(r));
+      if (/url\(/.test(lens.style.backdropFilter + lens.style.filter)) break;
+    }
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return glass.state.mode;
+  };
+
+  // Levels of 255, averaged over RGB. mean and p99 inside the shape, as research/calib/score.py; rim:
+  // the mean signed difference on the outer ring, where the highlight lies and the inside leaves off.
+  window.score = async ({ board, cell, radius, shot }) => {
+    const [x, y] = at(cell);
+    const want = pixels(await load(boards[board]), x, y), got = pixels(await load(shot), 0, 0);
+    const r = Math.min(radius, 60), diffs = [];
+    let rim = 0, ring = 0;
+    for (let j = 0; j < 120; j++) for (let i = 0; i < 160; i++) {
+      const qx = Math.abs(i + 0.5 - 80) - (80 - r), qy = Math.abs(j + 0.5 - 60) - (60 - r);
+      const sdf = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+      const k = ((j + 60) * 240 + i + 40) * 4;
+      const d = [0, 1, 2].map(c => got[k + c] - want[k + c]);
+      if (sdf < -1) diffs.push(d.reduce((s, v) => s + Math.abs(v), 0) / 3);
+      else { rim += d.reduce((s, v) => s + v, 0) / 3; ring++; }
+    }
+    diffs.sort((a, b) => a - b);
+    const mean = diffs.reduce((s, d) => s + d, 0) / diffs.length;
+    return { mean, p99: diffs[Math.floor(diffs.length * 0.99)], rim: rim / ring };
+  };
+  window.ready = true;
+</script>
+</body>
+</html>

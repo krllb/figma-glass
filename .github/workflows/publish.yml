@@ -20,6 +20,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test
       # Trusted publishing and staged publishing need a current npm.
       - run: npm install -g npm@latest
       - name: Tag matches the package version

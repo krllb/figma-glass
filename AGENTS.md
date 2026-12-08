@@ -12,6 +12,7 @@ before changing the math or an engine: it records what was measured and why the 
 | `packages/figma-glass/src/react.js` | `<Glass>` for React (`figma-glass/react`), `createElement`, no JSX, no build |
 | `packages/figma-glass/llms.txt` | the usage guide for agents; ships in the package, served at `/llms.txt` |
 | `site/` | landing page, playground, Safari diagnostics; they import the package through an import map |
+| `test/` | `pnpm test`: Figma's calibration board in headless Chromium, and the React stand |
 | `docs/SPEC.md` | math, engines, calibration, browser findings |
 | `research/calib/` | calibration scripts against Figma's exports |
 | `research/safari/` | stands for real Safari through `safaridriver` |
@@ -22,6 +23,8 @@ before changing the math or an engine: it records what was measured and why the 
 
 - `pnpm site`, then http://localhost:8080/site/ — the site against the package source.
 - `pnpm check` — `publint` and `attw` on the package.
+- `pnpm test` — the board's cells against Figma's export, in pixels, and the React stand; CI runs it too.
+  Once: `pnpm exec playwright install chromium`.
 - Safari: see `research/safari/README.md` (one-time "Allow remote automation", then `safaridriver`).
 
 ## Rules
@@ -29,7 +32,7 @@ before changing the math or an engine: it records what was measured and why the 
 - Everything in the repo is in English: code, comments, docs, commit messages.
 - The module must touch no browser API at import time: it is imported during server rendering.
 - Chromium's `backdrop` engine is the reference: a change to the math or the filter graph is checked
-  against it in pixels (`research/calib/`); a change to `mirror` is checked in real Safari
+  against it in pixels (`pnpm test`, `research/calib/`); a change to `mirror` is checked in real Safari
   (`research/safari/`), not in a headless WebKit, and in Firefox (`research/firefox/`).
 - Measured browser behaviour goes into `docs/SPEC.md` with the numbers.
 - Comments explain why, in the voice of the surrounding code; no comment for what the code already says.

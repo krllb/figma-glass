@@ -111,6 +111,10 @@ Chromium pitfalls:
 Backdrop and mirror give the same pixels in Chromium.
 
 The reference is a calibration frame in Figma; the comparison scripts are in `research/calib/`.
+`pnpm test` (`test/run.mjs`) renders 17 cells of the board's 1x exports in headless Chromium, over a
+backdrop cut from the export itself, and fails when a cell drifts from the values above; the outer ring,
+which the inside leaves out, is checked on its own where the light is on. Small changes to the light,
+refraction profile, frost, softening or dispersion constants each fail it.
 
 ## Not done
 
