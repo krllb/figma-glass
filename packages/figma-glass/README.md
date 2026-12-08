@@ -9,16 +9,21 @@ Demo and playground: https://glass.krllb.com
 npm install figma-glass
 ```
 
+The example is Figma's panel at Light −45° 80%, Refraction 80, Depth 20, Dispersion 50, Frost 4, Splay 0:
+percentages become 0..1, the rest carry over as they are.
+
 ```js
 import { attach } from 'figma-glass';
 
 const glass = attach(document.getElementById('glass'), {
-  // Figma panel: Light −45° 80%, Refraction 80, Depth 20, Dispersion 50, Frost 4, Splay 0
-  lightAngle: -45, lightIntensity: 0.8,
-  refraction: 0.8, depth: 20, dispersion: 0.5, frost: 4, splay: 0,
+  lightAngle: -45,
+  lightIntensity: 0.8,
+  refraction: 0.8,
+  depth: 20,
+  dispersion: 0.5,
+  frost: 4,
+  splay: 0,
   radius: 16,
-  // The block under the glass. Chrome reads the backdrop itself; Safari and Firefox refract a live
-  // copy of this block, which mode turns on for them. See Browsers.
   source: document.getElementById('hero'),
   mode: { webkit: 'mirror', gecko: 'mirror' },
 });
@@ -26,6 +31,9 @@ const glass = attach(document.getElementById('glass'), {
 glass.update({ frost: 10 });
 glass.destroy();
 ```
+
+`source` is the block under the glass and `mode` turns on refraction in Safari and Firefox; Chrome
+needs neither. See [Browsers](#browsers).
 
 ## React
 
@@ -37,9 +45,20 @@ function Hero() {
   const hero = useRef(null);
   return (
     <section ref={hero}>
-      <Glass as="button" refraction={0.8} depth={20} dispersion={0.5} frost={4} lightAngle={-45}
-        lightIntensity={0.8} radius={9999} fill="rgba(255,255,255,.2)" source={hero}
-        mode={{ webkit: 'mirror', gecko: 'mirror' }}>
+      <Glass
+        as="button"
+        lightAngle={-45}
+        lightIntensity={0.8}
+        refraction={0.8}
+        depth={20}
+        dispersion={0.5}
+        frost={4}
+        splay={0}
+        radius={9999}
+        fill="rgba(255,255,255,.2)"
+        source={hero}
+        mode={{ webkit: 'mirror', gecko: 'mirror' }}
+      >
         Buy
       </Glass>
     </section>
@@ -110,11 +129,22 @@ through `-moz-element()` on `auto`, and `gecko` can be left out.
 `mode` is `auto`, one of `backdrop`, `element`, `mirror`, `fallback`, `off`, or an object keyed by
 `chromium`, `webkit`, `gecko` (a missing key is `auto`). `glass.state.mode` tells which one runs.
 
+## The element
+
+`attach` puts three layers first inside the element, under its content, and sets `position: relative`
+(when static), `isolation: isolate` and `border-radius` on it; `destroy()` takes them back. So:
+
+- Selectors that count children see the layers, which are `div`s: `:first-child` and `:nth-child()`
+  on the element's children (`:first-of-type` too when they are `div`s), `:empty` on the element. Style
+  the children by class.
+- An element that holds no children (`img`, `input`, `textarea`, `video`) cannot carry the glass: wrap
+  it and put the glass on the wrapper.
+- The content may be rewritten freely, a framework setting `textContent` included: the glass puts its
+  layers back.
+
 ## Server rendering
 
 The module touches no browser API on import. Call `attach` on the client, after the element is mounted.
-The element's content may be rewritten freely (a framework setting `textContent` included): the glass
-puts its layers back.
 
 ## License
 
