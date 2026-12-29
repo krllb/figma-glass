@@ -62,6 +62,8 @@ function bake(w, h, o, dpr) {
   const st = o.lightAngle * Math.PI / 180 + Math.PI / 2;
   const Lx = Math.cos(st), Ly = Math.sin(st);
   const ox = new Float32Array(W * H), oy = new Float32Array(W * H), lt = new Float32Array(W * H);
+  // The pixels of the bevel band; the maps are neutral everywhere else.
+  const edge = [];
   const n = [0, 0], m = [0, 0];
   let maxAbs = 0;
   for (let j = 0; j < H; j++) {
@@ -70,8 +72,10 @@ function bake(w, h, o, dpr) {
       const px = (i + 0.5) / dpr - hx, k = j * W + i;
       const sdf = sdfRoundBox(px, py, hx, hy, o.radius);
       if (sdf > 0) continue;
-      // The flat middle: every term below is zero there.
-      if (sdf <= -dist - bevel) continue;
+      // The flat middle: every term below is zero there. It is convex and symmetric, so the row goes on
+      // from the mirrored pixel, short of it by the rounding of W.
+      if (sdf <= -dist - bevel) { i = Math.max(i, W - 3 - i); continue; }
+      edge.push(k);
       // Refraction offset.
       const sg = linstep(-dist - bevel, -bevel, sdf);
       const si = 0.999 * dist;
@@ -95,23 +99,25 @@ function bake(w, h, o, dpr) {
     }
   }
   const scale = 2 * maxAbs + 2;
-  const disp = canvasFrom(W, H, (k, px) => {
+  const disp = canvasFrom(W, H, 0xff808080, edge, (k, px) => {
     px[0] = Math.round((0.5 + ox[k] / scale) * 255);
     px[1] = Math.round((0.5 + oy[k] / scale) * 255);
     px[2] = 128;
   });
-  const lightPos = canvasFrom(W, H, (k, px) => { px[0] = px[1] = px[2] = Math.round(Math.min(1, Math.max(0, lt[k])) * 255); });
+  const lightPos = canvasFrom(W, H, 0xff000000, edge, (k, px) => { px[0] = px[1] = px[2] = Math.round(Math.min(1, Math.max(0, lt[k])) * 255); });
   // Stored inverted so the arithmetic composite keeps alpha at 1: out = in + (1 - neg) - 1.
-  const lightNegInv = canvasFrom(W, H, (k, px) => { px[0] = px[1] = px[2] = 255 - Math.round(Math.min(1, Math.max(0, -lt[k])) * 255); });
-  return { scale, disp, lightPos, lightNegInv, light: lt, W, H };
+  const lightNegInv = canvasFrom(W, H, 0xffffffff, edge, (k, px) => { px[0] = px[1] = px[2] = 255 - Math.round(Math.min(1, Math.max(0, -lt[k])) * 255); });
+  return { scale, disp, lightPos, lightNegInv, light: lt, edge, W, H };
 }
 
-function canvasFrom(W, H, fill) {
+// A canvas of one grey, 0xAABBGGRR, where fill sets px for the listed pixels only.
+function canvasFrom(W, H, grey, pixels, fill) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(W, H), d = img.data, px = [0, 0, 0, 255];
-  for (let k = 0; k < W * H; k++) {
+  new Uint32Array(d.buffer).fill(grey);
+  for (const k of pixels) {
     px[3] = 255;
     fill(k, px);
     d[k * 4] = px[0]; d[k * 4 + 1] = px[1]; d[k * 4 + 2] = px[2]; d[k * 4 + 3] = px[3];
@@ -634,7 +640,7 @@ function attach(node, options) {
     return u;
   }
   function whiteUrl(b) {
-    if (!memo.white) memo.white = canvasFrom(b.W, b.H, (k, px) => {
+    if (!memo.white) memo.white = canvasFrom(b.W, b.H, 0x00ffffff, b.edge, (k, px) => {
       px[0] = px[1] = px[2] = 255;
       px[3] = Math.round(Math.min(1, Math.max(0, b.light[k])) * 255);
     }).toDataURL();
