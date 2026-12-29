@@ -70,6 +70,8 @@ function bake(w, h, o, dpr) {
       const px = (i + 0.5) / dpr - hx, k = j * W + i;
       const sdf = sdfRoundBox(px, py, hx, hy, o.radius);
       if (sdf > 0) continue;
+      // The flat middle: every term below is zero there.
+      if (sdf <= -dist - bevel) continue;
       // Refraction offset.
       const sg = linstep(-dist - bevel, -bevel, sdf);
       const si = 0.999 * dist;

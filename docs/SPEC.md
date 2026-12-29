@@ -86,6 +86,19 @@ dispersion, fill and engine changes reuse them. A change of `devicePixelRatio` r
 sit on the node's border box, like the maps. `destroy` restores the node's styles, `update` after it does
 nothing. An unknown `mode` warns in the console and falls back to `auto`.
 
+Baking: pixels deeper than depth + bevel are skipped, both maps are neutral there. Every new size bakes
+again; during a width animation that is every other frame. `state.bakeMs`, median, before and after the
+skip (headless Chromium in a container on an M4 Max, 600 ms animation, glass off screen, so raster is not
+counted):
+
+| Animation | 1x | 2x |
+| --- | --- | --- |
+| 56→320 × 56 | 2.3 → 2.1 ms | 5.6 → 5.3 ms |
+| 300→600 × 400 | 17.2 → 12.4 ms | 50.7 → 38.6 ms |
+
+Of a 600×400 bake at 2x (41 ms) about 24 ms is `canvasFrom` filling the three maps pixel by pixel; the PNG
+encoding on top of it is about 6 ms.
+
 Chromium pitfalls:
 - `feConvolveMatrix` and `feGaussianBlur`'s steps work in device pixels, not CSS pixels: on retina frost
   came out half as strong. Kernels are built for `devicePixelRatio`.
