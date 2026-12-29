@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Baking the maps computes only the bevel band: a 300→600 × 400 glass animated in width bakes in 22 ms
+  instead of 50 at 2x (median, headless Chromium). Small glasses gain little; the maps are the same bit
+  for bit.
+
 ## 0.2.2
 
 - Two copies of the package on one page (two bundles, two versions) no longer reuse each other's filter
